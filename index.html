@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DocExtract AI — Automated Document Extraction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0c0f0a;
+  --paper: #f7f5f0;
+  --cream: #ede9df;
+  --sage: #3d5a3e;
+  --sage-light: #e8f0e8;
+  --amber: #c8872a;
+  --amber-light: #fef3e0;
+  --muted: #6b6860;
+  --border: rgba(12,15,10,0.1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Outfit', sans-serif;
+  font-weight: 300;
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* ── NOISE TEXTURE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.5;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 48px;
+  background: rgba(247,245,240,0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-logo {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.nav-logo span { color: var(--sage); }
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  list-style: none;
+}
+
+.nav-links a {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.nav-links a:hover { color: var(--ink); }
+
+.nav-cta {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  padding: 9px 22px;
+  border-radius: 2px;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.04em;
+  transition: background 0.2s !important;
+}
+
+.nav-cta:hover { background: var(--sage) !important; }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: 120px 48px 80px;
+  gap: 64px;
+  position: relative;
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  top: 0; right: 0;
+  width: 50%;
+  height: 100%;
+  background: var(--cream);
+  z-index: -1;
+}
+
+.hero-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--sage);
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-eyebrow::before {
+  content: '';
+  display: block;
+  width: 32px;
+  height: 1px;
+  background: var(--sage);
+}
+
+.hero-title {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(42px, 5vw, 68px);
+  line-height: 1.08;
+  font-weight: 400;
+  color: var(--ink);
+  margin-bottom: 28px;
+}
+
+.hero-title em {
+  font-style: italic;
+  color: var(--sage);
+}
+
+.hero-sub {
+  font-size: 16px;
+  color: var(--muted);
+  max-width: 440px;
+  margin-bottom: 40px;
+  line-height: 1.8;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 14px 32px;
+  border-radius: 2px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+
+.btn-primary:hover { background: var(--sage); transform: translateY(-1px); }
+
+.btn-outline {
+  background: transparent;
+  color: var(--ink);
+  padding: 13px 28px;
+  border-radius: 2px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  text-decoration: none;
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: border-color 0.2s, background 0.2s;
+  cursor: pointer;
+}
+
+.btn-outline:hover { border-color: var(--ink); background: rgba(12,15,10,0.03); }
+
+.hero-stats {
+  display: flex;
+  gap: 32px;
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+}
+
+.stat { }
+.stat-num {
+  font-family: 'Instrument Serif', serif;
+  font-size: 32px;
+  color: var(--ink);
+  line-height: 1;
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.05em;
+}
+
+/* ── VIDEO PANEL ── */
+.hero-right {
+  position: relative;
+  z-index: 1;
+}
+
+.video-frame {
+  background: var(--ink);
+  border-radius: 4px;
+  overflow: hidden;
+  aspect-ratio: 16/10;
+  position: relative;
+  cursor: pointer;
+}
+
+.video-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: #0c0f0a;
+  position: relative;
+}
+
+/* terminal animation inside video frame */
+.terminal-preview {
+  width: 90%;
+  background: #1a1e1a;
+  border-radius: 6px;
+  padding: 16px;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: #7ec87e;
+  line-height: 1.8;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.terminal-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot.r { background: #e74c3c; }
+.dot.y { background: #f39c12; }
+.dot.g { background: #2ecc71; }
+
+.t-line { opacity: 0; animation: fadeIn 0.4s forwards; }
+.t-line:nth-child(1) { animation-delay: 0.3s; }
+.t-line:nth-child(2) { animation-delay: 0.9s; }
+.t-line:nth-child(3) { animation-delay: 1.5s; }
+.t-line:nth-child(4) { animation-delay: 2.1s; }
+.t-line:nth-child(5) { animation-delay: 2.7s; color: #c8f135; }
+.t-line:nth-child(6) { animation-delay: 3.3s; color: #7ec87e; }
+
+@keyframes fadeIn { to { opacity: 1; } }
+
+.play-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.4);
+  transition: background 0.2s;
+}
+
+.play-overlay:hover { background: rgba(0,0,0,0.2); }
+
+.play-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s;
+}
+
+.play-overlay:hover .play-btn { transform: scale(1.1); }
+
+.play-btn svg { margin-left: 4px; }
+
+.video-caption {
+  margin-top: 14px;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+/* ── PIPELINE SECTION ── */
+.section {
+  padding: 100px 48px;
+}
+
+.section-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--sage);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-label::before {
+  content: '';
+  display: block;
+  width: 24px;
+  height: 1px;
+  background: var(--sage);
+}
+
+.section-title {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 400;
+  line-height: 1.15;
+  max-width: 600px;
+  margin-bottom: 60px;
+}
+
+.section-title em { font-style: italic; color: var(--sage); }
+
+/* Pipeline steps */
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0;
+  position: relative;
+  margin-bottom: 64px;
+}
+
+.pipeline::before {
+  content: '';
+  position: absolute;
+  top: 32px;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: var(--border);
+}
+
+.pipe-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 12px;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.5s, transform 0.5s;
+}
+
+.pipe-step.visible { opacity: 1; transform: translateY(0); }
+.pipe-step:nth-child(2) { transition-delay: 0.1s; }
+.pipe-step:nth-child(3) { transition-delay: 0.2s; }
+.pipe-step:nth-child(4) { transition-delay: 0.3s; }
+.pipe-step:nth-child(5) { transition-delay: 0.4s; }
+
+.pipe-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  position: relative;
+  z-index: 1;
+  font-size: 22px;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.pipe-step:hover .pipe-icon {
+  background: var(--sage-light);
+  border-color: var(--sage);
+}
+
+.pipe-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.pipe-tech {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.05em;
+}
+
+/* ── DEMO TYPES ── */
+.doc-types {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.doc-type {
+  background: var(--paper);
+  padding: 36px 32px;
+  transition: background 0.2s;
+  cursor: default;
+}
+
+.doc-type:hover { background: var(--cream); }
+
+.doc-type-icon {
+  font-size: 28px;
+  margin-bottom: 16px;
+  display: block;
+}
+
+.doc-type-name {
+  font-family: 'Instrument Serif', serif;
+  font-size: 22px;
+  font-weight: 400;
+  margin-bottom: 10px;
+}
+
+.doc-type-desc {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-bottom: 16px;
+}
+
+.doc-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.field-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  background: var(--cream);
+  color: var(--muted);
+  padding: 3px 8px;
+  border-radius: 2px;
+  letter-spacing: 0.04em;
+}
+
+/* ── BEFORE/AFTER ── */
+.bg-cream { background: var(--cream); }
+
+.before-after {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 24px;
+  align-items: stretch;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.ba-panel {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.ba-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ba-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.ba-label.bad { color: #c0392b; }
+.ba-label.good { color: var(--sage); }
+
+.ba-body { padding: 20px; font-family: 'DM Mono', monospace; font-size: 11px; line-height: 2; }
+
+.ba-row { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); }
+.ba-row.highlight { color: var(--ink); }
+
+.ba-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  color: var(--sage);
+  padding: 0 8px;
+}
+
+.json-key { color: #2980b9; }
+.json-val { color: var(--sage); }
+.json-str { color: #c0392b; }
+.json-num { color: var(--amber); }
+
+/* ── PRICING ── */
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.price-card {
+  background: var(--paper);
+  padding: 40px 32px;
+  position: relative;
+}
+
+.price-card.featured {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.price-badge {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: var(--sage);
+  color: white;
+  padding: 4px 10px;
+  border-radius: 2px;
+}
+
+.price-name {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+
+.price-card.featured .price-name { color: rgba(247,245,240,0.5); }
+
+.price-amount {
+  font-family: 'Instrument Serif', serif;
+  font-size: 48px;
+  font-weight: 400;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.price-unit {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 28px;
+}
+
+.price-card.featured .price-unit { color: rgba(247,245,240,0.6); }
+
+.price-features {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.price-features li {
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.price-card.featured .price-features li { color: rgba(247,245,240,0.75); }
+
+.price-features li::before {
+  content: '—';
+  color: var(--sage);
+  flex-shrink: 0;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+/* ── CTA SECTION ── */
+.cta-section {
+  padding: 100px 48px;
+  text-align: center;
+  background: var(--ink);
+  color: var(--paper);
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-section::before {
+  content: 'EXTRACT';
+  position: absolute;
+  font-family: 'Instrument Serif', serif;
+  font-size: 220px;
+  color: rgba(255,255,255,0.03);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.cta-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--sage-light);
+  margin-bottom: 20px;
+  opacity: 0.6;
+}
+
+.cta-title {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(36px, 5vw, 64px);
+  font-weight: 400;
+  line-height: 1.1;
+  max-width: 640px;
+  margin: 0 auto 20px;
+}
+
+.cta-title em { font-style: italic; color: var(--sage-light); }
+
+.cta-sub {
+  font-size: 16px;
+  color: rgba(247,245,240,0.55);
+  max-width: 460px;
+  margin: 0 auto 40px;
+}
+
+.cta-form {
+  display: flex;
+  gap: 0;
+  max-width: 440px;
+  margin: 0 auto;
+  border-radius: 2px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.15);
+}
+
+.cta-input {
+  flex: 1;
+  background: rgba(255,255,255,0.07);
+  border: none;
+  padding: 14px 20px;
+  color: var(--paper);
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  outline: none;
+}
+
+.cta-input::placeholder { color: rgba(247,245,240,0.35); }
+
+.cta-submit {
+  background: var(--sage);
+  color: white;
+  border: none;
+  padding: 14px 24px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: background 0.2s;
+  white-space: nowrap;
+}
+
+.cta-submit:hover { background: #4a6e4b; }
+
+.cta-note {
+  margin-top: 16px;
+  font-size: 12px;
+  color: rgba(247,245,240,0.3);
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.04em;
+}
+
+/* ── FOOTER ── */
+footer {
+  padding: 32px 48px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.footer-logo {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.footer-logo span { color: var(--sage); }
+
+.footer-links {
+  display: flex;
+  gap: 24px;
+  list-style: none;
+}
+
+.footer-links a {
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.footer-links a:hover { color: var(--ink); }
+
+/* ── ANIMATIONS ── */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hero-eyebrow { animation: slideUp 0.6s ease forwards; }
+.hero-title { animation: slideUp 0.6s 0.15s ease both; }
+.hero-sub { animation: slideUp 0.6s 0.25s ease both; }
+.hero-actions { animation: slideUp 0.6s 0.35s ease both; }
+.hero-stats { animation: slideUp 0.6s 0.45s ease both; }
+.hero-right { animation: slideUp 0.7s 0.2s ease both; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  nav { padding: 16px 24px; }
+  .nav-links { display: none; }
+  .hero { grid-template-columns: 1fr; padding: 100px 24px 60px; gap: 40px; }
+  .hero::after { display: none; }
+  .section { padding: 64px 24px; }
+  .pipeline { grid-template-columns: repeat(3, 1fr); }
+  .pipeline::before { display: none; }
+  .doc-types, .pricing-grid { grid-template-columns: 1fr; }
+  .before-after { grid-template-columns: 1fr; }
+  .ba-arrow { transform: rotate(90deg); }
+  .cta-section { padding: 64px 24px; }
+  footer { flex-direction: column; gap: 16px; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">doc<span>extract</span>.ai</a>
+  <ul class="nav-links">
+    <li><a href="#how-it-works">How it works</a></li>
+    <li><a href="#demo">Demo</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#contact" class="nav-cta">Get free test</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-eyebrow">AI Document Extraction</div>
+    <h1 class="hero-title">
+      Stop typing.<br>
+      Start <em>extracting.</em>
+    </h1>
+    <p class="hero-sub">
+      Automated extraction of structured data from invoices, bank statements, and contracts — in under 10 seconds per document. Built with Docling + Groq.
+    </p>
+    <div class="hero-actions">
+      <a href="#demo" class="btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        Watch 3-min demo
+      </a>
+      <a href="#contact" class="btn-outline">Get free test run →</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num">500+</div>
+        <div class="stat-label">docs / hour</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">95%+</div>
+        <div class="stat-label">accuracy</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">~₹0</div>
+        <div class="stat-label">per document</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="video-frame" id="demo">
+      <div class="video-placeholder">
+        <div class="terminal-preview">
+          <div class="terminal-bar">
+            <div class="dot r"></div>
+            <div class="dot y"></div>
+            <div class="dot g"></div>
+          </div>
+          <div class="t-line">$ python pipeline.py ./invoices/ --type invoice</div>
+          <div class="t-line">→ Parsing invoice_march.pdf with Docling...</div>
+          <div class="t-line">→ Extracting fields via Groq Llama 3.3-70B...</div>
+          <div class="t-line">→ Validating 14 fields with Pydantic...</div>
+          <div class="t-line">✓ Extracted in 8.2s | confidence: 97%</div>
+          <div class="t-line">✓ Saved to results.xlsx (14 rows)</div>
+        </div>
+      </div>
+      <!-- Replace href below with your actual Loom URL -->
+      <a href="https://loom.com" target="_blank" class="play-overlay" title="Watch demo on Loom">
+        <div class="play-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#0c0f0a"><path d="M8 5v14l11-7z"/></svg>
+        </div>
+      </a>
+    </div>
+    <div class="video-caption">CLICK TO WATCH · 3 MIN DEMO · LOOM</div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how-it-works">
+  <div class="section-label">The pipeline</div>
+  <h2 class="section-title">Five steps from <em>messy PDF</em> to clean data</h2>
+
+  <div class="pipeline" id="pipeline-steps">
+    <div class="pipe-step">
+      <div class="pipe-icon">📥</div>
+      <div class="pipe-name">Ingest</div>
+      <div class="pipe-tech">Drive / Email / Upload</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-icon">🔍</div>
+      <div class="pipe-name">Parse</div>
+      <div class="pipe-tech">Docling + OCR</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-icon">🧠</div>
+      <div class="pipe-name">Extract</div>
+      <div class="pipe-tech">Groq Llama 3.3</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-icon">✅</div>
+      <div class="pipe-name">Validate</div>
+      <div class="pipe-tech">Pydantic v2</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-icon">📊</div>
+      <div class="pipe-name">Deliver</div>
+      <div class="pipe-tech">Excel / JSON / ERP</div>
+    </div>
+  </div>
+
+  <div class="doc-types">
+    <div class="doc-type">
+      <span class="doc-type-icon">🧾</span>
+      <div class="doc-type-name">Invoices</div>
+      <div class="doc-type-desc">Extract every field from vendor invoices — digital and scanned — with line-item detail and GST breakdowns.</div>
+      <div class="doc-fields">
+        <span class="field-tag">vendor_name</span>
+        <span class="field-tag">invoice_no</span>
+        <span class="field-tag">line_items</span>
+        <span class="field-tag">gst_amount</span>
+        <span class="field-tag">due_date</span>
+        <span class="field-tag">total</span>
+      </div>
+    </div>
+    <div class="doc-type">
+      <span class="doc-type-icon">🏦</span>
+      <div class="doc-type-name">Bank Statements</div>
+      <div class="doc-type-desc">All transactions parsed and structured into rows. Debit, credit, balance, date and description — every entry.</div>
+      <div class="doc-fields">
+        <span class="field-tag">date</span>
+        <span class="field-tag">description</span>
+        <span class="field-tag">debit</span>
+        <span class="field-tag">credit</span>
+        <span class="field-tag">balance</span>
+        <span class="field-tag">account_no</span>
+      </div>
+    </div>
+    <div class="doc-type">
+      <span class="doc-type-icon">⚖️</span>
+      <div class="doc-type-name">Contracts</div>
+      <div class="doc-type-desc">Key clauses, parties, dates and obligations extracted and summarised from any agreement format.</div>
+      <div class="doc-fields">
+        <span class="field-tag">parties</span>
+        <span class="field-tag">effective_date</span>
+        <span class="field-tag">expiry</span>
+        <span class="field-tag">value</span>
+        <span class="field-tag">clauses</span>
+        <span class="field-tag">jurisdiction</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BEFORE / AFTER -->
+<section class="section bg-cream">
+  <div class="section-label">The transformation</div>
+  <h2 class="section-title">Raw PDF in.<br><em>Clean data</em> out.</h2>
+
+  <div class="before-after">
+    <div class="ba-panel">
+      <div class="ba-header">
+        <div class="ba-label bad">● Before</div>
+        <span style="font-size:12px;color:var(--muted);margin-left:auto;font-family:'DM Mono',monospace;">invoice_march.pdf</span>
+      </div>
+      <div class="ba-body">
+        <div class="ba-row">ACME SOLUTIONS PVT LTD</div>
+        <div class="ba-row">Invoice #: INV-2024-0891</div>
+        <div class="ba-row">Date: 15 March 2024</div>
+        <div class="ba-row" style="margin-top:8px;">Web Design Services    ₹45,000</div>
+        <div class="ba-row">Hosting (Annual)        ₹12,000</div>
+        <div class="ba-row">Support Retainer        ₹8,500</div>
+        <div class="ba-row" style="margin-top:8px;">Subtotal: ₹65,500</div>
+        <div class="ba-row">GST @18%: ₹11,790</div>
+        <div class="ba-row highlight" style="font-weight:500;">Total Due: ₹77,290</div>
+        <div class="ba-row">Due: 30 March 2024</div>
+      </div>
+    </div>
+
+    <div class="ba-arrow">→</div>
+
+    <div class="ba-panel">
+      <div class="ba-header">
+        <div class="ba-label good">● After</div>
+        <span style="font-size:12px;color:var(--sage);margin-left:auto;font-family:'DM Mono',monospace;">JSON · 8.2s · 97%</span>
+      </div>
+      <div class="ba-body" style="color:var(--muted);">
+        <div><span class="json-key">"vendor_name"</span>: <span class="json-str">"ACME Solutions Pvt Ltd"</span>,</div>
+        <div><span class="json-key">"invoice_number"</span>: <span class="json-str">"INV-2024-0891"</span>,</div>
+        <div><span class="json-key">"invoice_date"</span>: <span class="json-str">"2024-03-15"</span>,</div>
+        <div><span class="json-key">"due_date"</span>: <span class="json-str">"2024-03-30"</span>,</div>
+        <div><span class="json-key">"subtotal"</span>: <span class="json-num">65500</span>,</div>
+        <div><span class="json-key">"gst_amount"</span>: <span class="json-num">11790</span>,</div>
+        <div><span class="json-key">"total_amount"</span>: <span class="json-num">77290</span>,</div>
+        <div><span class="json-key">"confidence"</span>: <span class="json-num">0.97</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="section" id="pricing">
+  <div class="section-label">Pricing</div>
+  <h2 class="section-title">Simple, honest <em>pricing</em></h2>
+
+  <div class="pricing-grid">
+    <div class="price-card">
+      <div class="price-name">Starter</div>
+      <div class="price-amount">₹15k</div>
+      <div class="price-unit">one-time setup</div>
+      <ul class="price-features">
+        <li>1 document type</li>
+        <li>JSON + Excel output</li>
+        <li>Up to 500 docs/month</li>
+        <li>Free test on 10 docs</li>
+        <li>2-day delivery</li>
+      </ul>
+      <a href="#contact" class="btn-outline" style="width:100%;text-align:center;justify-content:center;">Get started</a>
+    </div>
+
+    <div class="price-card featured">
+      <div class="price-badge">Most popular</div>
+      <div class="price-name">Business</div>
+      <div class="price-amount" style="color:var(--paper);">₹40k</div>
+      <div class="price-unit">one-time setup</div>
+      <ul class="price-features">
+        <li>3 document types</li>
+        <li>n8n automation trigger</li>
+        <li>ERP / accounting integration</li>
+        <li>Confidence scoring + flagging</li>
+        <li>3-day delivery + support</li>
+      </ul>
+      <a href="#contact" class="btn-primary" style="width:100%;text-align:center;justify-content:center;background:var(--sage);">Book free demo</a>
+    </div>
+
+    <div class="price-card">
+      <div class="price-name">Retainer</div>
+      <div class="price-amount">₹25k</div>
+      <div class="price-unit">per month</div>
+      <ul class="price-features">
+        <li>Unlimited document types</li>
+        <li>Unlimited volume</li>
+        <li>Continuous improvements</li>
+        <li>Priority support</li>
+        <li>New doc types on request</li>
+      </ul>
+      <a href="#contact" class="btn-outline" style="width:100%;text-align:center;justify-content:center;">Talk to me</a>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="contact">
+  <div class="cta-eyebrow">Free test — no commitment</div>
+  <h2 class="cta-title">Send me 10 documents.<br>I'll <em>extract them free.</em></h2>
+  <p class="cta-sub">See the accuracy on your real documents before you decide anything. No invoice, no pressure.</p>
+  <form class="cta-form" onsubmit="handleSubmit(event)">
+    <input type="email" class="cta-input" placeholder="your@email.com" required>
+    <button type="submit" class="cta-submit">Request free test →</button>
+  </form>
+  <div class="cta-note" id="form-msg">No spam. Just your extraction results within 24 hours.</div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">doc<span>extract</span>.ai · Chennai, India</div>
+  <ul class="footer-links">
+    <li><a href="https://github.com" target="_blank">GitHub</a></li>
+    <li><a href="https://upwork.com" target="_blank">Hire on Upwork</a></li>
+    <li><a href="mailto:your@email.com">Email</a></li>
+  </ul>
+</footer>
+
+<script>
+// Intersection Observer for pipeline step animations
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.querySelectorAll('.pipe-step').forEach(el => el.classList.add('visible'));
+    }
+  });
+}, { threshold: 0.3 });
+
+const pipelineEl = document.getElementById('pipeline-steps');
+if (pipelineEl) observer.observe(pipelineEl);
+
+// Form handler
+function handleSubmit(e) {
+  e.preventDefault();
+  const email = e.target.querySelector('input').value;
+  const msg = document.getElementById('form-msg');
+  msg.textContent = '✓ Got it! Expect your results within 24 hours.';
+  msg.style.color = '#7ec87e';
+  e.target.querySelector('input').value = '';
+  // In production: replace with your form endpoint (Formspree, Netlify Forms, etc.)
+}
+
+// Smooth nav scroll
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) {
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+});
+</script>
+</body>
+</html>
